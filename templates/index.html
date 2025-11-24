@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Text Summarizer</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Text Summarizer</h1>
+        <p class="subtitle">Choose your preferred summarization method</p>
+      </header>
+
+      <!-- Tab Navigation -->
+      <div class="tab-container">
+        <button class="tab-button active" data-tab="abstractive">Abstractive (AI)</button>
+        <button class="tab-button" data-tab="extractive">Extractive (Algorithm)</button>
+        <button class="tab-button" data-tab="linguistic">Linguistic (Advanced)</button>
+      </div>
+
+      <!-- Abstractive Tab -->
+      <div id="abstractive-tab" class="tab-content active">
+        <section class="card">
+          <h2>🤖 AI-Powered Summarization</h2>
+          <p class="tab-description">Uses Hugging Face's BART model to generate new, concise summaries that capture the essence of your text.</p>
+          
+          <label for="inputText" class="label">Enter Text</label>
+          <textarea id="inputText" class="textarea" rows="10" placeholder="Paste your article, notes, or transcript here..."></textarea>
+
+          <div class="controls">
+            <button id="summarizeBtn" class="button">Summarize with AI</button>
+            <span id="status" class="status"></span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>AI Summary</h2>
+          <div id="output" class="output"></div>
+        </section>
+      </div>
+
+      <!-- Extractive Tab -->
+      <div id="extractive-tab" class="tab-content">
+        <section class="card">
+          <h2>📊 Algorithm-Based Summarization</h2>
+          <p class="tab-description">Uses statistical analysis to extract the most important sentences from your text based on word frequency and position.</p>
+          
+          <label for="inputTextExtractive" class="label">Enter Text</label>
+          <textarea id="inputTextExtractive" class="textarea" rows="10" placeholder="Paste your article, notes, or transcript here..."></textarea>
+
+          <div class="controls">
+            <label for="numSentences" class="label">Number of sentences:</label>
+            <select id="numSentences" class="select">
+              <option value="1">1 sentence</option>
+              <option value="2">2 sentences</option>
+              <option value="3" selected>3 sentences</option>
+              <option value="4">4 sentences</option>
+              <option value="5">5 sentences</option>
+            </select>
+            <button id="summarizeExtractiveBtn" class="button">Extract Summary</button>
+            <span id="statusExtractive" class="status"></span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Extracted Summary</h2>
+          <div id="outputExtractive" class="output"></div>
+        </section>
+      </div>
+
+      <!-- Linguistic Tab -->
+      <div id="linguistic-tab" class="tab-content">
+        <section class="card">
+          <h2>🔬 Linguistic Analysis Summarization</h2>
+          <p class="tab-description">Uses advanced linguistic features including TF-IDF, keyword density, sentence position, cue phrases, and optimal sentence length to identify the most important content.</p>
+          
+          <label for="inputTextLinguistic" class="label">Enter Text</label>
+          <textarea id="inputTextLinguistic" class="textarea" rows="10" placeholder="Paste your article, notes, or transcript here..."></textarea>
+
+          <div class="controls">
+            <label for="numSentencesLinguistic" class="label">Number of sentences:</label>
+            <select id="numSentencesLinguistic" class="select">
+              <option value="1">1 sentence</option>
+              <option value="2">2 sentences</option>
+              <option value="3" selected>3 sentences</option>
+              <option value="4">4 sentences</option>
+              <option value="5">5 sentences</option>
+            </select>
+            <button id="summarizeLinguisticBtn" class="button">Analyze & Summarize</button>
+            <span id="statusLinguistic" class="status"></span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Linguistic Summary</h2>
+          <div id="outputLinguistic" class="output"></div>
+        </section>
+      </div>
+
+      <footer>
+        <p>
+          Powered by <a href="https://huggingface.co" target="_blank" rel="noreferrer">Hugging Face</a> Inference API and custom algorithms.
+        </p>
+      </footer>
+    </div>
+
+    <script>
+      // Tab functionality
+      const tabButtons = document.querySelectorAll('.tab-button');
+      const tabContents = document.querySelectorAll('.tab-content');
+
+      tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+          const targetTab = button.getAttribute('data-tab');
+          
+          // Remove active class from all buttons and contents
+          tabButtons.forEach(btn => btn.classList.remove('active'));
+          tabContents.forEach(content => content.classList.remove('active'));
+          
+          // Add active class to clicked button and corresponding content
+          button.classList.add('active');
+          document.getElementById(targetTab + '-tab').classList.add('active');
+        });
+      });
+
+      // Abstractive summarization
+      const btn = document.getElementById('summarizeBtn');
+      const input = document.getElementById('inputText');
+      const output = document.getElementById('output');
+      const statusEl = document.getElementById('status');
+
+      async function summarize() {
+        const text = input.value.trim();
+        output.textContent = '';
+        statusEl.textContent = '';
+        if (!text || text.length < 20) {
+          statusEl.textContent = 'Please provide at least 20 characters of input.';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Summarizing...';
+        statusEl.textContent = 'Calling AI API...';
+        try {
+          const resp = await fetch('/api/summarize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            throw new Error(data.error || 'Request failed');
+          }
+          output.textContent = data.summary || '';
+          statusEl.textContent = 'Done';
+        } catch (err) {
+          statusEl.textContent = err.message || String(err);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Summarize with AI';
+        }
+      }
+
+      // Extractive summarization
+      const btnExtractive = document.getElementById('summarizeExtractiveBtn');
+      const inputExtractive = document.getElementById('inputTextExtractive');
+      const outputExtractive = document.getElementById('outputExtractive');
+      const statusExtractive = document.getElementById('statusExtractive');
+      const numSentences = document.getElementById('numSentences');
+
+      async function summarizeExtractive() {
+        const text = inputExtractive.value.trim();
+        const sentences = parseInt(numSentences.value);
+        outputExtractive.textContent = '';
+        statusExtractive.textContent = '';
+        if (!text || text.length < 20) {
+          statusExtractive.textContent = 'Please provide at least 20 characters of input.';
+          return;
+        }
+        btnExtractive.disabled = true;
+        btnExtractive.textContent = 'Extracting...';
+        statusExtractive.textContent = 'Processing text...';
+        try {
+          const resp = await fetch('/api/summarize/extractive', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, num_sentences: sentences })
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            throw new Error(data.error || 'Request failed');
+          }
+          outputExtractive.textContent = data.summary || '';
+          statusExtractive.textContent = 'Done';
+        } catch (err) {
+          statusExtractive.textContent = err.message || String(err);
+        } finally {
+          btnExtractive.disabled = false;
+          btnExtractive.textContent = 'Extract Summary';
+        }
+      }
+
+      // Linguistic summarization
+      const btnLinguistic = document.getElementById('summarizeLinguisticBtn');
+      const inputLinguistic = document.getElementById('inputTextLinguistic');
+      const outputLinguistic = document.getElementById('outputLinguistic');
+      const statusLinguistic = document.getElementById('statusLinguistic');
+      const numSentencesLinguistic = document.getElementById('numSentencesLinguistic');
+
+      async function summarizeLinguistic() {
+        const text = inputLinguistic.value.trim();
+        const sentences = parseInt(numSentencesLinguistic.value);
+        outputLinguistic.textContent = '';
+        statusLinguistic.textContent = '';
+        if (!text || text.length < 20) {
+          statusLinguistic.textContent = 'Please provide at least 20 characters of input.';
+          return;
+        }
+        btnLinguistic.disabled = true;
+        btnLinguistic.textContent = 'Analyzing...';
+        statusLinguistic.textContent = 'Performing linguistic analysis...';
+        try {
+          const resp = await fetch('/api/summarize/linguistic', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, num_sentences: sentences })
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            throw new Error(data.error || 'Request failed');
+          }
+          outputLinguistic.textContent = data.summary || '';
+          statusLinguistic.textContent = 'Done';
+        } catch (err) {
+          statusLinguistic.textContent = err.message || String(err);
+        } finally {
+          btnLinguistic.disabled = false;
+          btnLinguistic.textContent = 'Analyze & Summarize';
+        }
+      }
+
+      // Event listeners
+      btn.addEventListener('click', summarize);
+      btnExtractive.addEventListener('click', summarizeExtractive);
+      btnLinguistic.addEventListener('click', summarizeLinguistic);
+
+      // Sync text between all tabs
+      function syncText(source, targets) {
+        source.addEventListener('input', () => {
+          targets.forEach(target => {
+            if (target !== source) {
+              target.value = source.value;
+            }
+          });
+        });
+      }
+
+      syncText(input, [inputExtractive, inputLinguistic]);
+      syncText(inputExtractive, [input, inputLinguistic]);
+      syncText(inputLinguistic, [input, inputExtractive]);
+    </script>
+  </body>
+</html>
